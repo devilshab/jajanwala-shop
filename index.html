@@ -1,0 +1,437 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🛒 Kirana Store</title>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-storage-compat.js"></script>
+    <link rel="stylesheet" href="style.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400;14..32,600;14..32,700&display=swap" rel="stylesheet">
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🛒</text></svg>">
+</head>
+<body>
+
+<div id="app">
+
+    <!-- HEADER -->
+    <header id="main-header">
+        <div class="header-inner">
+            <div class="logo-area" id="logo-area">
+                <span class="logo-icon">🛒</span>
+                <div class="logo-text">
+                    <span class="logo-title" id="site-title" data-translate="site_title">Kirana Store</span>
+                    <span class="logo-sub" id="site-tagline" data-translate="site_tagline">आपका अपना स्टोर</span>
+                </div>
+            </div>
+            <nav id="main-nav">
+                <a href="#" data-page="home" class="nav-link active" data-translate="nav_home">🏠 Home</a>
+                <a href="#" data-page="categories" class="nav-link" data-translate="nav_categories">📂 Categories</a>
+                <a href="#" data-page="myorders" class="nav-link" data-translate="nav_orders">📋 My Orders</a>
+                <a href="#" data-page="complaint" class="nav-link" data-translate="nav_complaint">📞 Complaint</a>
+                <a href="#" id="nav-admin-link" class="nav-link admin-link" style="display:none;" data-translate="nav_admin">⚙️ Admin</a>
+            </nav>
+            <div class="header-actions">
+                <button id="theme-toggle" class="icon-btn" title="Toggle Theme">🌓</button>
+                <button id="lang-toggle" class="icon-btn" title="Toggle Language">🌐</button>
+                <button id="auth-btn" class="btn btn-primary btn-sm" data-translate="login_btn">Login</button>
+                <button id="mobile-menu-btn" class="icon-btn mobile-menu-btn">☰</button>
+            </div>
+        </div>
+    </header>
+
+    <!-- MOBILE NAV -->
+    <div id="mobile-nav" class="mobile-nav">
+        <a href="#" data-page="home" class="nav-link active" data-translate="nav_home">🏠 Home</a>
+        <a href="#" data-page="categories" class="nav-link" data-translate="nav_categories">📂 Categories</a>
+        <a href="#" data-page="myorders" class="nav-link" data-translate="nav_orders">📋 My Orders</a>
+        <a href="#" data-page="complaint" class="nav-link" data-translate="nav_complaint">📞 Complaint</a>
+        <a href="#" id="mobile-nav-admin" class="nav-link admin-link" style="display:none;" data-translate="nav_admin">⚙️ Admin</a>
+    </div>
+
+    <!-- PAGE CONTAINER -->
+    <main id="page-container">
+
+        <!-- HOME -->
+        <section id="page-home" class="page active">
+            <div class="hero-section glass-card">
+                <div class="hero-content">
+                    <h1 class="hero-title" data-translate="hero_title">स्वागत है <span class="gradient-text">आपके स्टोर</span> में</h1>
+                    <p class="hero-subtitle" data-translate="hero_subtitle">घर बैठे ऑर्डर करें, हम डिलीवर करें</p>
+                    <div class="hero-actions">
+                        <button class="btn btn-primary" onclick="navigateTo('categories')" data-translate="browse_categories">📂 कैटेगरी ब्राउज़ करें</button>
+                    </div>
+                </div>
+                <div class="hero-image" id="hero-image-container">
+                    <div class="hero-ornament">🛒</div>
+                </div>
+            </div>
+            <div class="notice-banner glass-card" id="notice-banner">
+                <div id="notice-text">📢 आज दुकान खुली है – सुबह 10 से रात 8 बजे तक</div>
+            </div>
+            <!-- Delivery Status -->
+            <div class="delivery-status glass-card" id="delivery-status-bar">
+                <span>🚗 डिलीवरी स्टेटस: </span>
+                <span id="delivery-status-text">Arriving in 10 min</span>
+                <div class="delivery-progress">
+                    <div id="delivery-progress-bar" style="width:0%;"></div>
+                </div>
+            </div>
+            <!-- Categories Preview -->
+            <div class="categories-section">
+                <h2 data-translate="categories_title">📂 कैटेगरी</h2>
+                <div id="home-categories" class="categories-grid"></div>
+            </div>
+        </section>
+
+        <!-- CATEGORIES PAGE -->
+        <section id="page-categories" class="page">
+            <div class="page-header">
+                <h2 data-translate="categories_title">📂 कैटेगरी</h2>
+                <p data-translate="categories_sub">एक कैटेगरी चुनें और प्रोडक्ट देखें</p>
+            </div>
+            <div id="categories-list" class="categories-grid large-cards"></div>
+        </section>
+
+        <!-- PRODUCTS BY CATEGORY (dynamic) -->
+        <section id="page-products" class="page">
+            <div class="page-header">
+                <h2 id="products-category-title">📦 प्रोडक्ट</h2>
+                <p id="products-category-sub">सभी प्रोडक्ट</p>
+                <button class="btn btn-outline btn-sm" onclick="navigateTo('categories')" data-translate="back_to_categories">⬅ वापस कैटेगरी</button>
+            </div>
+            <div id="products-container" class="products-grid"></div>
+        </section>
+
+        <!-- ORDER PLACEMENT PAGE (standalone) -->
+        <section id="page-order" class="page">
+            <div class="page-header">
+                <h2 data-translate="order_title">🛒 ऑर्डर करें</h2>
+                <p data-translate="order_sub">अपनी डिटेल्स भरें और ऑर्डर सबमिट करें</p>
+            </div>
+            <div id="order-form-container" class="glass-card"></div>
+        </section>
+
+        <!-- MY ORDERS -->
+        <section id="page-myorders" class="page">
+            <div class="page-header">
+                <h2 data-translate="my_orders">📋 मेरे ऑर्डर</h2>
+                <p data-translate="orders_sub">आपके सभी ऑर्डर</p>
+            </div>
+            <div class="order-tabs">
+                <button class="btn btn-outline active" onclick="showOrderTab('pending')" data-translate="pending_orders">⏳ पेंडिंग</button>
+                <button class="btn btn-outline" onclick="showOrderTab('successful')" data-translate="successful_orders">✅ सक्सेसफुल</button>
+            </div>
+            <div id="orders-container" class="orders-list"></div>
+        </section>
+
+        <!-- COMPLAINT -->
+        <section id="page-complaint" class="page">
+            <div class="page-header">
+                <h2 data-translate="complaint_title">📞 शिकायत दर्ज करें</h2>
+                <p data-translate="complaint_sub">किसी भी समस्या के लिए हमें बताएं</p>
+            </div>
+            <div class="glass-card">
+                <div class="form-group"><label data-translate="complaint_name">आपका नाम</label><input type="text" id="complaint-name" placeholder="नाम"></div>
+                <div class="form-group"><label data-translate="complaint_phone">फोन नंबर</label><input type="text" id="complaint-phone" placeholder="फोन"></div>
+                <div class="form-group"><label data-translate="complaint_orderid">ऑर्डर ID (अगर है)</label><input type="text" id="complaint-orderid" placeholder="ऑर्डर ID"></div>
+                <div class="form-group"><label data-translate="complaint_desc">शिकायत विवरण</label><textarea id="complaint-desc" rows="4" placeholder="विस्तार से बताएं..."></textarea></div>
+                <div class="form-group"><label data-translate="complaint_image_url">स्क्रीनशॉट URL (अगर है)</label><input type="text" id="complaint-image-url" placeholder="https://..."></div>
+                <button class="btn btn-primary" onclick="submitComplaint()" data-translate="submit_complaint">📤 शिकायत सबमिट करें</button>
+            </div>
+        </section>
+
+        <!-- REDEEM SCRATCH CARD PAGE -->
+        <section id="page-redeem" class="page">
+            <div class="page-header">
+                <h2 data-translate="redeem_title">🎫 स्क्रैच कार्ड रिडीम करें</h2>
+                <p data-translate="redeem_sub">अपना कोड दर्ज करें और फ्री प्रोडक्ट पाएँ</p>
+            </div>
+            <div class="glass-card">
+                <div class="form-group">
+                    <label data-translate="enter_code">कोड दर्ज करें</label>
+                    <input type="text" id="redeem-code-input" placeholder="e.g. SCRATCH123">
+                    <button class="btn btn-primary" onclick="redeemScratchCode()" data-translate="redeem_btn">✅ रिडीम करें</button>
+                </div>
+                <div id="redeem-result"></div>
+            </div>
+        </section>
+
+        <!-- CUSTOM PAGES (dynamic) -->
+        <section id="page-custom" class="page">
+            <div id="custom-page-content"></div>
+        </section>
+
+    </main>
+
+    <!-- FOOTER -->
+    <footer id="main-footer">
+        <div class="footer-inner">
+            <div class="footer-brand">
+                <span class="logo-icon">🛒</span>
+                <span class="footer-title" data-translate="footer_title">Kirana Store</span>
+            </div>
+            <div class="footer-social" id="footer-social"></div>
+            <div class="footer-links">
+                <a href="#" data-page="home" data-translate="nav_home">Home</a>
+                <a href="#" data-page="categories" data-translate="nav_categories">Categories</a>
+                <a href="#" data-page="myorders" data-translate="nav_orders">Orders</a>
+                <a href="#" data-page="complaint" data-translate="nav_complaint">Complaint</a>
+            </div>
+        </div>
+        <div class="footer-bottom" id="footer-copyright" data-translate="footer_copyright">© 2026 Kirana Store. All rights reserved.</div>
+    </footer>
+
+    <!-- ================================================================ -->
+    <!-- ADMIN PANEL -->
+    <!-- ================================================================ -->
+    <div id="admin-panel" style="display:none;">
+        <div class="admin-layout">
+            <aside class="admin-sidebar">
+                <div class="admin-sidebar-brand"><span class="logo-icon">🛒</span><span>Admin</span></div>
+                <nav class="admin-nav">
+                    <a href="#" data-admin="dashboard" class="admin-nav-link active">📊 Dashboard</a>
+                    <a href="#" data-admin="categories" class="admin-nav-link">📂 Categories</a>
+                    <a href="#" data-admin="products" class="admin-nav-link">📦 Products</a>
+                    <a href="#" data-admin="orders" class="admin-nav-link">📋 Orders</a>
+                    <a href="#" data-admin="complaints" class="admin-nav-link">📞 Complaints</a>
+                    <a href="#" data-admin="custompages" class="admin-nav-link">📄 Custom Pages</a>
+                    <a href="#" data-admin="theme" class="admin-nav-link">🎨 Theme</a>
+                    <a href="#" data-admin="texts" class="admin-nav-link">✏️ Texts</a>
+                    <a href="#" data-admin="settings" class="admin-nav-link">⚙️ Settings</a>
+                    <a href="#" data-admin="customcode" class="admin-nav-link">🧩 Custom Code</a>
+                </nav>
+                <div class="admin-sidebar-footer">
+                    <button id="admin-logout-btn" class="btn btn-outline btn-sm">🚪 Logout</button>
+                    <button id="admin-view-site-btn" class="btn btn-primary btn-sm">🌐 View Site</button>
+                </div>
+            </aside>
+            <main class="admin-content">
+                <header class="admin-header">
+                    <h2 id="admin-page-title">📊 Dashboard</h2>
+                    <div class="admin-header-actions">
+                        <span id="admin-user-badge" class="badge">👤 Admin</span>
+                        <button id="admin-theme-toggle" class="icon-btn">🌓</button>
+                    </div>
+                </header>
+
+                <!-- DASHBOARD -->
+                <div id="admin-dashboard" class="admin-section active">
+                    <div class="admin-stats-grid">
+                        <div class="stat-card glass-card"><div class="stat-number" id="admin-stat-products">0</div><div class="stat-label">Products</div></div>
+                        <div class="stat-card glass-card"><div class="stat-number" id="admin-stat-orders">0</div><div class="stat-label">Orders</div></div>
+                        <div class="stat-card glass-card"><div class="stat-number" id="admin-stat-pending">0</div><div class="stat-label">Pending</div></div>
+                        <div class="stat-card glass-card"><div class="stat-number" id="admin-stat-complaints">0</div><div class="stat-label">Complaints</div></div>
+                    </div>
+                    <div class="glass-card quick-actions">
+                        <h3>⚡ Quick Actions</h3>
+                        <button class="btn btn-primary" onclick="adminNavigate('categories')">📂 Add Category</button>
+                        <button class="btn btn-primary" onclick="adminNavigate('products')">📦 Add Product</button>
+                        <button class="btn btn-primary" onclick="adminNavigate('orders')">📋 View Orders</button>
+                    </div>
+                </div>
+
+                <!-- CATEGORIES ADMIN -->
+                <div id="admin-categories" class="admin-section">
+                    <div class="admin-section-header"><h3>📂 Manage Categories</h3><button class="btn btn-primary btn-sm" onclick="showAddCategoryModal()">+ Add Category</button></div>
+                    <div id="admin-categories-list" class="admin-list"></div>
+                </div>
+
+                <!-- PRODUCTS ADMIN -->
+                <div id="admin-products" class="admin-section">
+                    <div class="admin-section-header"><h3>📦 Manage Products</h3><button class="btn btn-primary btn-sm" onclick="showAddProductModal()">+ Add Product</button></div>
+                    <div id="admin-products-list" class="admin-list"></div>
+                </div>
+
+                <!-- ORDERS ADMIN -->
+                <div id="admin-orders" class="admin-section">
+                    <div class="admin-section-header"><h3>📋 Manage Orders</h3></div>
+                    <div id="admin-orders-list" class="admin-list"></div>
+                </div>
+
+                <!-- COMPLAINTS ADMIN -->
+                <div id="admin-complaints" class="admin-section">
+                    <div class="admin-section-header"><h3>📞 Manage Complaints</h3></div>
+                    <div id="admin-complaints-list" class="admin-list"></div>
+                </div>
+
+                <!-- CUSTOM PAGES ADMIN -->
+                <div id="admin-custompages" class="admin-section">
+                    <div class="admin-section-header"><h3>📄 Custom Pages</h3><button class="btn btn-primary btn-sm" onclick="showAddCustomPageModal()">+ Add Page</button></div>
+                    <div id="admin-custompages-list" class="admin-list"></div>
+                </div>
+
+                <!-- THEME CUSTOMIZER -->
+                <div id="admin-theme" class="admin-section">
+                    <h3>🎨 Theme Customizer</h3>
+                    <div class="theme-customizer glass-card">
+                        <div class="form-group"><label>Primary Color</label><input type="color" id="theme-primary" value="#6C63FF"></div>
+                        <div class="form-group"><label>Secondary Color</label><input type="color" id="theme-secondary" value="#FF6584"></div>
+                        <div class="form-group"><label>Background</label><input type="color" id="theme-bg" value="#0a0a1a"></div>
+                        <div class="form-group"><label>Card Style</label><select id="theme-card-style"><option value="glass">Glassmorphism</option><option value="solid">Solid</option><option value="outline">Outline</option></select></div>
+                        <div class="form-group"><label>Mode</label><select id="theme-mode"><option value="dark">Dark</option><option value="light">Light</option></select></div>
+                        <div class="form-group"><label>Font Family</label><select id="theme-font"><option value="Inter">Inter</option><option value="Roboto">Roboto</option><option value="Poppins">Poppins</option><option value="Open Sans">Open Sans</option></select></div>
+                        <button class="btn btn-primary" onclick="saveThemeSettings()">💾 Save Theme</button>
+                        <hr>
+                        <h4>Presets</h4>
+                        <div style="display:flex;gap:10px;flex-wrap:wrap;">
+                            <button class="btn btn-sm" style="background:#6C63FF;color:#fff;" onclick="applyPreset('#6C63FF','#FF6584','#0a0a1a')">Default</button>
+                            <button class="btn btn-sm" style="background:#FF69B4;color:#fff;" onclick="applyPreset('#FF69B4','#FF1493','#1a0a1a')">Pink</button>
+                            <button class="btn btn-sm" style="background:#00BFFF;color:#fff;" onclick="applyPreset('#00BFFF','#1E90FF','#000a1a')">Blue</button>
+                            <button class="btn btn-sm" style="background:#FFD700;color:#000;" onclick="applyPreset('#FFD700','#FFA500','#1a1a00')">Yellow</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- TEXTS EDITOR -->
+                <div id="admin-texts" class="admin-section">
+                    <h3>✏️ Edit Website Texts</h3>
+                    <div class="glass-card">
+                        <div class="form-group"><label>Site Title</label><input type="text" id="text-site-title" placeholder="Kirana Store"></div>
+                        <div class="form-group"><label>Tagline</label><input type="text" id="text-site-tagline" placeholder="आपका अपना स्टोर"></div>
+                        <div class="form-group"><label>Hero Title</label><input type="text" id="text-hero-title" placeholder="स्वागत है आपके स्टोर में"></div>
+                        <div class="form-group"><label>Hero Subtitle</label><input type="text" id="text-hero-subtitle" placeholder="घर बैठे ऑर्डर करें..."></div>
+                        <div class="form-group"><label>Hero Badge</label><input type="text" id="text-hero-badge" placeholder="🏷️ आज की खास पेशकश"></div>
+                        <div class="form-group"><label>Footer Copyright</label><input type="text" id="text-footer-copyright" placeholder="© 2026 Kirana Store"></div>
+                        <button class="btn btn-primary" onclick="saveAllTexts()">💾 Save Texts</button>
+                    </div>
+                </div>
+
+                <!-- SETTINGS -->
+                <div id="admin-settings" class="admin-section">
+                    <h3>⚙️ Settings</h3>
+                    <div class="glass-card">
+                        <div class="form-group"><label>Base Delivery Charge (₹)</label><input type="number" id="settings-base-charge" value="5"></div>
+                        <div class="form-group"><label>Delivery Charge per km (₹)</label><input type="number" id="settings-per-km" value="10"></div>
+                        <div class="form-group"><label>Free Delivery up to (km)</label><input type="number" id="settings-free-km" value="0.5"></div>
+                        <div class="form-group"><label>Extra Charge Time Slot Start (hour, 0-23)</label><input type="number" id="settings-extra-start" value="12"></div>
+                        <div class="form-group"><label>Extra Charge Time Slot End (hour, 0-23)</label><input type="number" id="settings-extra-end" value="15"></div>
+                        <div class="form-group"><label>Extra Charge Amount (₹)</label><input type="number" id="settings-extra-amount" value="5"></div>
+                        <div class="form-group"><label>Urgent Order Extra Charge (₹)</label><input type="number" id="settings-urgent-charge" value="10"></div>
+                        <div class="form-group"><label>Shop Open/Closed</label>
+                            <select id="settings-shop-status">
+                                <option value="open">Open</option>
+                                <option value="closed">Closed</option>
+                            </select>
+                        </div>
+                        <div class="form-group"><label>Shop Message (when closed)</label><input type="text" id="settings-shop-message" placeholder="दुकान बंद है..."></div>
+                        <div class="form-group"><label>Delivery Status Text (e.g. "Arriving in 10 min")</label><input type="text" id="settings-delivery-status" placeholder="Arriving in 10 min"></div>
+                        <div class="form-group"><label>Delivery Progress (%)</label><input type="number" id="settings-delivery-progress" placeholder="0-100" value="0"></div>
+                        <button class="btn btn-primary" onclick="saveSettings()">💾 Save Settings</button>
+                    </div>
+                </div>
+
+                <!-- CUSTOM CODE -->
+                <div id="admin-customcode" class="admin-section">
+                    <h3>🧩 Custom Code</h3>
+                    <div class="glass-card">
+                        <div class="form-group"><label>Custom Head HTML (CSS/JS/ Meta)</label><textarea id="custom-head-html" rows="6" placeholder="<style>...</style>"></textarea></div>
+                        <div class="form-group"><label>Custom Footer HTML</label><textarea id="custom-footer-html" rows="6" placeholder="<script>...</script>"></textarea></div>
+                        <button class="btn btn-primary" onclick="saveCustomCode()">💾 Save Custom Code</button>
+                    </div>
+                </div>
+
+            </main>
+        </div>
+    </div>
+
+    <!-- ================================================================ -->
+    <!-- MODALS -->
+    <!-- ================================================================ -->
+
+    <!-- Category Modal -->
+    <div id="category-modal" class="modal">
+        <div class="modal-content glass-card">
+            <span class="modal-close" onclick="closeModal('category-modal')">&times;</span>
+            <h3 id="category-modal-title">Add Category</h3>
+            <input type="hidden" id="category-edit-id">
+            <div class="form-group"><label>Category Name</label><input type="text" id="category-name" placeholder="जैसे Cold Drinks"></div>
+            <div class="form-group"><label>Icon (emoji)</label><input type="text" id="category-icon" placeholder="🥤"></div>
+            <button class="btn btn-primary" onclick="saveCategory()">💾 Save</button>
+        </div>
+    </div>
+
+    <!-- Product Modal -->
+    <div id="product-modal" class="modal">
+        <div class="modal-content glass-card">
+            <span class="modal-close" onclick="closeModal('product-modal')">&times;</span>
+            <h3 id="product-modal-title">Add Product</h3>
+            <input type="hidden" id="product-edit-id">
+            <div class="form-group"><label>Product Name</label><input type="text" id="product-name" placeholder="नाम"></div>
+            <div class="form-group"><label>Category</label><select id="product-category"><option value="">-- Select --</option></select></div>
+            <div class="form-group"><label>Price (₹)</label><input type="number" id="product-price" placeholder="मूल्य"></div>
+            <div class="form-group"><label>Description</label><textarea id="product-desc" rows="3" placeholder="विवरण"></textarea></div>
+            <div class="form-group"><label>Image URL</label><input type="text" id="product-image" placeholder="https://..."></div>
+            <button class="btn btn-primary" onclick="saveProduct()">💾 Save</button>
+        </div>
+    </div>
+
+    <!-- Custom Page Modal -->
+    <div id="custompage-modal" class="modal">
+        <div class="modal-content glass-card">
+            <span class="modal-close" onclick="closeModal('custompage-modal')">&times;</span>
+            <h3 id="custompage-modal-title">Add Custom Page</h3>
+            <input type="hidden" id="custompage-edit-id">
+            <div class="form-group"><label>Page Title</label><input type="text" id="custompage-title" placeholder="About Us"></div>
+            <div class="form-group"><label>Slug (URL)</label><input type="text" id="custompage-slug" placeholder="about-us"></div>
+            <div class="form-group"><label>Content (HTML)</label><textarea id="custompage-content" rows="8" placeholder="<h1>About</h1><p>...</p>"></textarea></div>
+            <div class="form-group"><label>Show in Navigation</label><select id="custompage-show-nav"><option value="yes">Yes</option><option value="no">No</option></select></div>
+            <button class="btn btn-primary" onclick="saveCustomPage()">💾 Save</button>
+        </div>
+    </div>
+
+    <!-- Order Detail Modal (Admin) -->
+    <div id="order-modal" class="modal">
+        <div class="modal-content glass-card">
+            <span class="modal-close" onclick="closeModal('order-modal')">&times;</span>
+            <h3>📋 Order Details</h3>
+            <div id="order-detail-content"></div>
+            <div class="form-group" style="margin-top:10px;">
+                <label>Delivery Code (ask user)</label>
+                <input type="text" id="order-verify-code" placeholder="Enter code from user">
+                <button class="btn btn-primary" onclick="verifyOrderCode()">✅ Verify</button>
+            </div>
+            <div class="form-group">
+                <button class="btn btn-success" onclick="updateOrderStatusFromModal('approved')">✅ Approve</button>
+                <button class="btn btn-danger" onclick="updateOrderStatusFromModal('cancelled')">❌ Cancel</button>
+                <button class="btn btn-warning" onclick="updateOrderStatusFromModal('delivered')">🚚 Delivered</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Complaint Detail Modal (Admin) -->
+    <div id="complaint-modal" class="modal">
+        <div class="modal-content glass-card">
+            <span class="modal-close" onclick="closeModal('complaint-modal')">&times;</span>
+            <h3>📞 Complaint Details</h3>
+            <div id="complaint-detail-content"></div>
+            <button class="btn btn-success" onclick="resolveComplaintFromModal()">✅ Resolve</button>
+            <button class="btn btn-danger" onclick="rejectComplaintFromModal()">❌ Reject</button>
+        </div>
+    </div>
+
+    <!-- Login Modal -->
+    <div id="login-modal" class="modal">
+        <div class="modal-content glass-card" style="max-width:400px;">
+            <span class="modal-close" onclick="closeModal('login-modal')">&times;</span>
+            <h3>🔐 Login / Signup</h3>
+            <div class="form-group"><label>Email</label><input type="email" id="login-email" placeholder="email@example.com"></div>
+            <div class="form-group"><label>Password</label><input type="password" id="login-password" placeholder="••••••••"></div>
+            <div style="display:flex;gap:10px;">
+                <button class="btn btn-primary" onclick="handleLogin()" style="flex:1;">Login</button>
+                <button class="btn btn-outline" onclick="handleSignup()" style="flex:1;">Signup</button>
+            </div>
+            <p id="login-error" style="color:red;display:none;">Invalid credentials</p>
+        </div>
+    </div>
+
+</div><!-- /app -->
+
+<script src="firebase.js"></script>
+<script src="script.js"></script>
+</body>
+</html>
